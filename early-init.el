@@ -11,9 +11,9 @@
 			(setq gc-cons-threshold (* 16 1024 1024)
 				  gc-cons-percentage 0.1)))
 
-;; IGC tuning — inert on this build (pwayl is not an IGC build, so
-;; `igc-step-interval' is unbound); `igc-step-interval' is an IGC
-;; build's only knob.
+;; Inert on the pwayl build; kept so the config still works if the
+;; IGC branch is restored.  `igc-step-interval' was the branch's only
+;; knob, and it did not keep the heap bounded in practice.
 (when (boundp 'igc-step-interval)
   (setq igc-step-interval 0.1))
 

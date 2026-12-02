@@ -37,6 +37,13 @@ UI chrome before frames are drawn.
 below is the live mechanism, not a fallback: crank it during init,
 then reset.
 
+This used to run the IGC (MPS incremental collector) branch. It was
+reverted after the incremental collector failed to reclaim garbage
+over multi-day daemon uptimes — =igc-info= showed ~4 GB committed
+(2.9 GB of it string data) that a single full =igc-collect= shrank
+to ~0.5 GB and the RSS went from 4.6 GB to 1.3 GB. The stock
+collector's periodic full collections keep that from accumulating.
+
 An IGC build would collect incrementally and ignore =gc-cons-*=, and
 its only tuning knob is =igc-step-interval=: seconds of GC work MPS
 may do when Emacs is idle (default 0 = do nothing when idle). Letting
@@ -45,10 +52,8 @@ mid-edit. It is unbound on a stock build, so guard with =boundp=
 rather than defining a stray variable.
 
 No =focus-out= GC hook: =focus-out-hook= was made obsolete in Emacs
-27.1 and removed in 28, so it never fired (=after-focus-change-function=
-is the modern equivalent), and forcing a full stop-the-world
-=garbage-collect= is exactly what an incremental collector exists to
-avoid.
+27.1 and removed in 28, so it never fired
+(=after-focus-change-function= is the modern equivalent).
 
 #+begin_src emacs-lisp
   (setq gc-cons-threshold most-positive-fixnum
@@ -59,9 +64,9 @@ avoid.
   			(setq gc-cons-threshold (* 16 1024 1024)
   				  gc-cons-percentage 0.1)))
 
-  ;; IGC tuning — inert on this build (pwayl is not an IGC build, so
-  ;; `igc-step-interval' is unbound); `igc-step-interval' is an IGC
-  ;; build's only knob.
+  ;; Inert on the pwayl build; kept so the config still works if the
+  ;; IGC branch is restored.  `igc-step-interval' was the branch's only
+  ;; knob, and it did not keep the heap bounded in practice.
   (when (boundp 'igc-step-interval)
     (setq igc-step-interval 0.1))
 #+end_src
@@ -375,11 +380,18 @@ Keep all generated state under =var/=.
     (prog-mode . display-line-numbers-mode)
 
     :config
+    ;; Units are 1/10 pt.  136 = 170 / 1.25: emacs-pwayl sets the frame
+    ;; resolution to 96 * display scale, so point sizes grow with it
+    ;; (mango sets DP-3 to scale 1.25).  170 unscaled; 1.5 -> 113,
+    ;; 1.75 -> 97, 2.0 -> 85.
+    (defvar my-font-height 136
+      "Base font height in 1/10 pt, tuned for the current display scale.")
+
     (let ((mono-font "FiraCode Nerd Font")
   		(sans-font "DejaVu Sans"))
-  	(set-face-attribute 'default nil :family mono-font :weight 'medium :height 160)
-  	(set-face-attribute 'fixed-pitch nil :family mono-font :weight 'medium :height 160)
-  	(set-face-attribute 'variable-pitch nil :family sans-font :height 160))
+  	(set-face-attribute 'default nil :family mono-font :weight 'medium :height my-font-height)
+  	(set-face-attribute 'fixed-pitch nil :family mono-font :weight 'medium :height my-font-height)
+  	(set-face-attribute 'variable-pitch nil :family sans-font :height my-font-height))
 
     (defun skip-these-buffers (_window buffer _bury-or-kill)
   	"Function for `switch-to-prev-buffer-skip'."
@@ -1180,7 +1192,6 @@ gates on an older pin.
 #+begin_src emacs-lisp
   (use-package indent-bars
     :ensure nil
-    :hook ((prog-mode . indent-bars-mode))
     :custom
     (indent-bars-treesit-support t)
     (indent-bars-no-descend-string t)
@@ -1330,14 +1341,15 @@ gates on an older pin.
 
 ** Keys
 
-=C-z= is =undo-fu-only-undo=, and =suspend-frame= is deliberately not
-kept on any key. That also clears the minibuffer-local =C-z=, which is
-how =query-replace= / =isearch= / =read-string= reach the register map;
-it is rebound here so registers stay reachable while a prompt is
-active.
+=C-z= is deliberately left unbound: =undo-fu= and =undo-fu-session=
+were dropped, so =C-z= would otherwise fall back to =suspend-frame=,
+which is not wanted on any key. Undo is the built-in stack, and
+=C-x u= opens =vundo= for the visual history.
 
 #+begin_src emacs-lisp
-    (use-package vundo
+  (global-unset-key (kbd "C-z"))
+
+  (use-package vundo
     :ensure nil
     :bind ("C-x u" . vundo))
 #+end_src
@@ -1970,35 +1982,6 @@ Two models are served there: =deepseek-chat= for everything, and
 
   (defvar my-gptel-deepseek nil
     "The DeepSeek gptel backend.")
-
-(use-package eca
-    :ensure nil
-    :defer t
-    :custom
-    ;; Connect to the ECA server as soon as a workspace is opened.
-    (eca-auto-connect t)
-    ;; Keep the server log quiet until something misbehaves; bump to
-    ;; `debug' and reopen it with `C-c E l' when a request goes wrong.
-    (eca-log-level 'info)
-    :bind
-    ;; `C-c e …' is the errors/flymake prefix here (`C-c e e' is
-    ;; `consult-flymake'), and `C-c a' is the org agenda alias, so ECA
-    ;; gets its own `C-c E' prefix.
-    (("C-c E c" . eca-chat)
-     ("C-c E s" . eca-workspace-start)
-     ("C-c E l" . eca-show-logs)
-     ("C-c E r" . eca-restart)
-     :map eca-chat-mode-map
-     ("C-c C-s" . eca-chat-send-prompt)
-     ("C-c C-q" . eca-chat-quit))
-    :config
-    ;; Offer ECA from the project switch menu, like Ghostel and Eshell.
-    (add-to-list 'project-switch-commands '(eca-chat "ECA chat") t))
-
-  (use-package eca-chat
-    :ensure nil
-    :after eca)
-  
 
   (use-package gptel
     :ensure nil
@@ -2759,6 +2742,50 @@ Worth knowing: =gptel-agent-preset= exists to route sub-agent calls to
 a cheaper model than the main loop.  With a single backend there is
 nothing cheaper to route to, so it is deliberately left at its default.
 
+
+* ECA (Editor Code Assistant)
+:PROPERTIES:
+:header-args:emacs-lisp: :tangle init.el
+:END:
+
+A second AI surface, independent of gptel: a Clojure server (=eca=)
+spoken to over JSON-RPC by =eca-emacs=.  The Emacs side is Nix-provided
+as =emacs-eca=, already on the load-path; nothing comes from MELPA.
+
+The server binary is *not* in nixpkgs.  eca-emacs downloads it from
+GitHub on the first =M-x eca= and caches it at =eca-server-install-path=,
+which resolves under =user-emacs-directory= — here
+=~/.emacs.d/var/eca/eca= — so it never lands in the config repo.  If you
+would rather manage the binary yourself (install script, mise or
+Homebrew — see [[https://eca.dev/install/][eca.dev/install]]), put it on
+=exec-path= and pin it with =(eca-custom-command '("eca"))=.
+
+ECA keeps its own provider and model config; it does not read gptel's
+backend or reuse the DeepSeek key from =authinfo.gpg=.  =C-c E g= opens
+=~/.config/eca/config.json=.  Server stderr goes to a
+=<eca:stderr[…]= buffer; Emacs-side errors are =M-x eca-show-errors=.
+
+#+begin_src emacs-lisp
+  (use-package eca
+    :ensure nil
+    :custom
+    ;; The server is chatty at `debug'; `info' keeps the stderr buffer
+    ;; useful.  Bump it here and `C-c E r' to reproduce a bad request.
+    (eca-extra-args '("--log-level" "info"))
+    :bind
+    ;; `C-c e …' is the errors/flymake prefix here and `C-c a' is the
+    ;; org agenda alias, so ECA gets its own `C-c E' prefix.
+    (("C-c E c" . eca)                    ; start session, open chat
+     ("C-c E t" . eca-chat-toggle-window) ; show/hide chat
+     ("C-c E w" . eca-workspaces)         ; dashboard of sessions/chats
+     ("C-c E r" . eca-restart)
+     ("C-c E s" . eca-stop)
+     ("C-c E g" . eca-open-global-config)
+     ("C-c E m" . eca-settings))
+    :config
+    ;; Offer ECA from the project switch menu, like Ghostel and Eshell.
+    (add-to-list 'project-switch-commands '(eca "ECA chat") t))
+#+end_src
 
 * Agent Shell
 :PROPERTIES:

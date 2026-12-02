@@ -61,6 +61,11 @@ tramp, etc.) is kept out of the config root. Note this means a bare
   does not mean X11, and there are no X tools (`xclip`, `xsel`, `xdotool`)
   installed. `xclip.el` prefers `wl-copy`, so it still works on tty frames.
 - **Not IGC**: the stock collector, so `gc-cons-*` is the live mechanism. The
+  config ran the IGC/MPS branch until that was reverted: the incremental
+  collector did not reclaim garbage over multi-day daemon uptimes (~4 GB
+  committed, 4.6 GB RSS, most of it string data that one full collect
+  released). The stock collector's periodic full collections keep that from
+  accumulating. The
   `igc-step-interval` block is guarded by `boundp` and inert (`igc-step-multiplier`,
   `igc-cons-threshold` do NOT exist, and neither does anything else IGC on this
   build). `focus-out-hook` is gone (removed in 28); use

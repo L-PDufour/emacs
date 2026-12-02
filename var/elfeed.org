@@ -44,7 +44,6 @@
 
 *** Web Development                                                     :web:
 **** http://planet.phpunit.de/atom.xml
-**** http://feeds.feedburner.com/symfony/blog
 **** http://feeds.feedburner.com/qooxdoo/blog/content
 ** YouTube                                                          :youtube:
 *** Programming                                                        :tech:

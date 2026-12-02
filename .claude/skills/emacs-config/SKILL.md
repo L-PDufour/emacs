@@ -68,7 +68,10 @@ config repository use `my-gptel-config-root` or
   pwayl knob is `pwayl-initialized`.
 - **pwayl sets `DISPLAY` to the Wayland socket name** (`wayland-0`), so a
   `DISPLAY` test does not mean X11, and no X tools are installed.
-- **Not IGC**: stock collector, so `gc-cons-*` is live. `igc-step-interval` is
+- **Not IGC**: stock collector, so `gc-cons-*` is live. The config ran the
+  IGC/MPS branch until that was reverted — the incremental collector did not
+  reclaim garbage over multi-day daemon uptimes (~4 GB committed, 4.6 GB RSS).
+  `igc-step-interval` is
   the only knob an IGC build would have and it is unbound here — always guard
   with `boundp`. `igc-step-multiplier` and `igc-cons-threshold` do not exist.
   `focus-out-hook` was removed in Emacs 28; use `after-focus-change-function`.
