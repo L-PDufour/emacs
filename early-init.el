@@ -11,7 +11,9 @@
 			(setq gc-cons-threshold (* 16 1024 1024)
 				  gc-cons-percentage 0.1)))
 
-;; IGC tuning — `igc-step-interval' is the branch's only knob.
+;; IGC tuning — inert on this build (pwayl is not an IGC build, so
+;; `igc-step-interval' is unbound); `igc-step-interval' is an IGC
+;; build's only knob.
 (when (boundp 'igc-step-interval)
   (setq igc-step-interval 0.1))
 
@@ -123,18 +125,12 @@
 ;; From minimal-emacs.d
 (setq load-prefer-newer t)           ; never load stale byte-code
 (setq ad-redefinition-action 'accept) ; silence advice redefinition noise
-;; PGTK (Wayland/Sway): don't stall waiting for GTK events
-(when (boundp 'pgtk-wait-for-event-timeout)
-  (setq pgtk-wait-for-event-timeout 0.001))
-
-;; PGTK: don't route keyboard input through GtkIMContext. The context
-;; adds a round-trip per key event and is only needed for GTK input
-;; methods (fcitx/ibus); re-enable if you type CJK. `pgtk-use-im-context'
-;; is a *function* on this build (src/pgtkim.c), not a variable: the
-;; startup knob is `pgtk-use-im-context-on-new-connection', read by
-;; `pgtk-use-im-context-handler' on `after-init-hook' (lisp/term/pgtk-win.el).
-(when (boundp 'pgtk-use-im-context-on-new-connection)
-  (setq pgtk-use-im-context-on-new-connection nil))
+;; GUI is `emacs-pwayl' (frame type `pwayl', native Wayland): the event
+;; loop and keyboard input live in C (src/pwaylterm.c) and expose no
+;; tuning knobs — only `pwayl-initialized' is public, versus PGTK's
+;; `pgtk-wait-for-event-timeout' / `pgtk-use-im-context-on-new-connection'.
+;; Those PGTK settings were dropped along with the GTK build; keep no
+;; guarded copies, since nothing here runs on PGTK any more.
 
 (provide 'early-init)
 ;;; early-init.el ends here

@@ -1,7 +1,7 @@
 ;;; init.el --- Main configuration -*- lexical-binding: t; -*-
 ;;; Commentary:
 ;; Tangled from README.org — do not edit by hand.
-;; Based on Emacs-Kick by Rahul Martim Juliato, adapted for NixOS + IGC + Sway.
+;; Based on Emacs-Kick by Rahul Martim Juliato, adapted for NixOS + Sway/emacs-pwayl.
 ;;; Code:
 
 (setq package-archives nil)
@@ -244,16 +244,10 @@
 (defconst my/org-root (expand-file-name "personal/" my/sync-root)
   "Directory holding personal org files.")
 
-(defconst my/family-root (expand-file-name "family/" my/sync-root)
-  "Directory holding family org files.")
-
 (defconst my/org-task-files
   (list (expand-file-name "inbox.org" my/org-root)
         (expand-file-name "work.org" my/org-root)
-        (expand-file-name "home.org" my/org-root)
-        (expand-file-name "weekly.org" my/org-root)
-        (expand-file-name "habits.org" my/org-root)
-        (expand-file-name "family.org" my/family-root))
+        (expand-file-name "home.org" my/org-root))
   "Task-bearing org files the agenda scans. Reference files stay out.")
 
 (use-package org
@@ -279,9 +273,7 @@
    '((sequence "TODO(t)" "NEXT(n)" "|" "DONE(d)" "CANCELLED(c)")))
   (org-refile-targets
    (list (list (expand-file-name "work.org" my/org-root) :maxlevel 2)
-         (list (expand-file-name "home.org" my/org-root) :maxlevel 2)
-         (list (expand-file-name "weekly.org" my/org-root) :maxlevel 2)
-         (list (expand-file-name "family.org" my/family-root) :maxlevel 1)))
+         (list (expand-file-name "home.org" my/org-root) :maxlevel 2)))
   (org-refile-use-outline-path 'file)
   (org-confirm-babel-evaluate
    (lambda (lang _body)
@@ -289,8 +281,6 @@
 			   (my/literate-config-buffer-p)))))
   
   :config
-  (add-to-list 'org-modules 'org-habit)
-  (org-load-modules-maybe 'force)
   (dolist (face '(org-level-1 org-level-2 org-level-3 org-level-4
 							  org-level-5 org-level-6 org-level-7 org-level-8))
 	(set-face-attribute face nil :weight 'bold))
@@ -306,46 +296,37 @@
    (org-mode . auto-save-mode))
   :bind ("C-c c" . org-capture))
 
-(defun my/project-readme-org ()
-  "Return the README.org of the git project containing
-`default-directory', falling back to `org-default-notes-file'."
-  (or (when-let ((root (locate-dominating-file default-directory ".git")))
-		(let ((readme (expand-file-name "README.org" root)))
-		  (and (file-exists-p readme) readme)))
-	  org-default-notes-file))
-
-(defun my/capture-project-task-target ()
-  "Return a marker at the top of the task list in the project README.org.
-Places point right after the first `* TODO' heading so the new task
-becomes the first item; falls back to the top of the file."
-  (let ((readme (my/project-readme-org)))
-	(with-current-buffer (find-file-noselect readme)
-	  (goto-char (point-min))
-	  (if (re-search-forward "^\\* TODO" nil t)
-		  (forward-line 1)
-		(goto-char (point-min)))
-	  (point-marker))))
-
 (setq org-capture-templates
-	  '(("t" "Todo" entry
-		 (file+headline org-default-notes-file "Inbox")
-		 "* TODO %?\n  %i\n  %a"
-		 :empty-lines 1)
-		("p" "Project task" entry
-		 (file+function my/project-readme-org my/capture-project-task-target)
-		 "* TODO %^{Task}\n  :PROPERTIES:\n  :PROJECT: %:default-directory-basename\n  :CREATED: %U\n  :END:\n%?\n  %a"
-		 :jump-to-captured t)))
+      '(("t" "Todo" entry
+         (file+headline org-default-notes-file "Inbox")
+         "* TODO %?\n  %i\n  %a"
+         :empty-lines 1)
+        ("a" "Appointment (personal)" entry
+         (file+headline "home.org" "Appointments")
+         "* %^{What}\n  %^T\n  %?"
+         :empty-lines 1)
+        ("w" "Appointment (work)" entry
+         (file+headline "work.org" "Appointments")
+         "* %^{What}\n  %^T\n  %?"
+         :empty-lines 1)))
 
-(defun my/org-open-weekly-review ()
-  "Open weekly.org and refresh its dynamic block(s) (the clocktable)."
-  (interactive)
-  (let ((file (expand-file-name "weekly.org" my/org-root)))
-    (with-current-buffer (find-file-noselect file)
-      (let ((buffer-undo-list t))
-        (org-update-all-dblocks))
-      (pop-to-buffer (current-buffer)))))
+(defun my/org-open (name)
+  "Open NAME from `my/org-root'."
+  (interactive "sOrg file: ")
+  (find-file (expand-file-name name my/org-root)))
 
-(global-set-key (kbd "C-c R") #'my/org-open-weekly-review)
+(define-prefix-command 'my/org-map)
+(global-set-key (kbd "C-c o") 'my/org-map)
+(global-set-key (kbd "C-c a") #'org-agenda-list)
+(define-key my/org-map (kbd "a") #'org-agenda-list)
+(define-key my/org-map (kbd "A") #'org-agenda)
+(define-key my/org-map (kbd "t") #'org-todo-list)
+(define-key my/org-map (kbd "c") #'org-capture)
+(define-key my/org-map (kbd "i") (lambda () (interactive) (my/org-open "inbox.org")))
+(define-key my/org-map (kbd "w") (lambda () (interactive) (my/org-open "work.org")))
+(define-key my/org-map (kbd "h") (lambda () (interactive) (my/org-open "home.org")))
+(define-key my/org-map (kbd "l") #'org-store-link)
+(define-key my/org-map (kbd "x") #'org-archive-subtree)
 
 (use-package org-appear
   :ensure nil
@@ -492,77 +473,6 @@ becomes the first item; falls back to the top of the file."
   (catppuccin-flavor 'frappe)
   :config
   (load-theme 'catppuccin :no-confirm))
-
-(use-package ligature
-  :ensure nil
-  :config
-  ;; Enable the "www" ligature in every possible major mode
-  (ligature-set-ligatures 't '("www"))
-  ;; Enable traditional ligature support in eww-mode, if the
-  ;; `variable-pitch' face supports it
-  (ligature-set-ligatures 'eww-mode '("ff" "fi" "ffi"))
-  ;; Enable all Cascadia and Fira Code ligatures in programming modes
-  (ligature-set-ligatures 'prog-mode
-						  '(;; == === ==== => =| =>>=>=|=>==>> ==< =/=//=// =~
-							;; =:= =!=
-							("=" (rx (+ (or ">" "<" "|" "/" "~" ":" "!" "="))))
-							;; ;; ;;;
-							(";" (rx (+ ";")))
-							;; && &&&
-							("&" (rx (+ "&")))
-							;; !! !!! !. !: !!. != !== !~
-							("!" (rx (+ (or "=" "!" "\." ":" "~"))))
-							;; ?? ??? ?:  ?=  ?.
-							("?" (rx (or ":" "=" "\." (+ "?"))))
-							;; %% %%%
-							("%" (rx (+ "%")))
-							;; |> ||> |||> ||||> |] |} || ||| |-> ||-||
-							;; |->>-||-<<-| |- |== ||=||
-							;; |==>>==<<==<=>==//==/=!==:===>
-							("|" (rx (+ (or ">" "<" "|" "/" ":" "!" "}" "\]"
-											"-" "=" ))))
-							;; \\ \\\ \/
-							("\\" (rx (or "/" (+ "\\"))))
-							;; ++ +++ ++++ +>
-							("+" (rx (or ">" (+ "+"))))
-							;; :: ::: :::: :> :< := :// ::=
-							(":" (rx (or ">" "<" "=" "//" ":=" (+ ":"))))
-							;; // /// //// /\ /* /> /===:===!=//===>>==>==/
-							("/" (rx (+ (or ">"  "<" "|" "/" "\\" "\*" ":" "!"
-											"="))))
-							;; .. ... .... .= .- .? ..= ..<
-							("\." (rx (or "=" "-" "\?" "\.=" "\.<" (+ "\."))))
-							;; -- --- ---- -~ -> ->> -| -|->-->>->--<<-|
-							("-" (rx (+ (or ">" "<" "|" "~" "-"))))
-							;; *> */ *)  ** *** ****
-							("*" (rx (or ">" "/" ")" (+ "*"))))
-							;; www wwww
-							("w" (rx (+ "w")))
-							;; <> <!-- <|> <: <~ <~> <~~ <+ <* <$ </  <+> <*>
-							;; <$> </> <|  <||  <||| <|||| <- <-| <-<<-|-> <->>
-							;; <<-> <= <=> <<==<<==>=|=>==/==//=!==:=>
-							;; << <<< <<<<
-							("<" (rx (+ (or "\+" "\*" "\$" "<" ">" ":" "~"  "!"
-											"-"  "/" "|" "="))))
-							;; >: >- >>- >--|-> >>-|-> >= >== >>== >=|=:=>>
-							;; >> >>> >>>>
-							(">" (rx (+ (or ">" "<" "|" "/" ":" "=" "-"))))
-							;; #: #= #! #( #? #[ #{ #_ #_( ## ### #####
-							("#" (rx (or ":" "=" "!" "(" "\?" "\[" "{" "_(" "_"
-										 (+ "#"))))
-							;; ~~ ~~~ ~=  ~-  ~@ ~> ~~>
-							("~" (rx (or ">" "=" "-" "@" "~>" (+ "~"))))
-							;; __ ___ ____ _|_ __|____|_
-							("_" (rx (+ (or "_" "|"))))
-							;; Fira code: 0xFF 0x12
-							("0" (rx (and "x" (+ (in "A-F" "a-f" "0-9")))))
-							;; Fira code:
-							"Fl"  "Tl"  "fi"  "fj"  "fl"  "ft"
-							;; The few not covered by the regexps.
-							"{|"  "[|"  "]#"  "(*"  "}#"  "$>"  "^="))
-  ;; Enables ligature checks globally in all buffers. You can also do it
-  ;; per mode with `ligature-mode'.
-  (global-ligature-mode t))
 
 (use-package nerd-icons
   :ensure nil
@@ -779,7 +689,7 @@ becomes the first item; falls back to the top of the file."
   ;; Info buffers to the right
   ;; (dape-buffer-window-arrangement 'right)
   ;; Info buffers like gud (gdb-mi)
-  (dape-buffer-window-arrangement 'gud)
+  (dape-buffer-window-arrangement 'right)
   (dape-info-hide-mode-line nil)
 
   ;; Projectile users
@@ -837,14 +747,6 @@ becomes the first item; falls back to the top of the file."
   :mode (("\\.md\\'" . markdown-mode)
          ("README\\.md\\'" . gfm-mode)))
 
-(use-package geiser
-  :ensure nil
-  :config (setq geiser-default-implementation 'guile))
-
-(use-package geiser-guile
-  :ensure nil
-  :after geiser)
-
 (use-package comint
   :ensure nil
   :custom
@@ -876,28 +778,9 @@ becomes the first item; falls back to the top of the file."
   (diff-hl-side 'left)
   (diff-hl-disable-on-remote t))
 
-(use-package undo-fu
-  :ensure nil
-  :commands (undo-fu-only-undo undo-fu-only-redo)
-  :config
-  (global-unset-key (kbd "C-z"))
-  (global-set-key (kbd "C-z") 'undo-fu-only-undo)
-  (global-set-key (kbd "C-S-z") 'undo-fu-only-redo))
-
-(use-package undo-fu-session
-  :ensure nil
-  :config
-  (setq undo-fu-session-directory
-        (expand-file-name "undo-fu-session" user-emacs-directory))
-  (unless (file-exists-p undo-fu-session-directory)
-    (make-directory undo-fu-session-directory t))
-  (setq undo-fu-session-incompatible-files
-        '("/COMMIT_EDITMSG\\'" "/git-rebase-todo\\'"))
-  (undo-fu-session-global-mode))
-
 (use-package vundo
-  :ensure nil
-  :bind ("C-x u" . vundo))
+:ensure nil
+:bind ("C-x u" . vundo))
 
 (defun my-smarter-move-beginning-of-line (arg)
   "Move to first non-whitespace char, or column 0 if already there."
@@ -1133,6 +1016,7 @@ becomes the first item; falls back to the top of the file."
 
 (use-package xclip
   :ensure nil
+  :if (locate-library "xclip")
   :defer t
   :init
   (defun my/enable-xclip-on-tty ()
@@ -1236,6 +1120,59 @@ becomes the first item; falls back to the top of the file."
 			  ("F" . elfeed-tube-fetch)
 			  ([remap save-buffer] . elfeed-tube-save)))
 
+(use-package mu4e
+  :ensure nil
+  :if (locate-library "mu4e")
+  :defer t
+  :bind ("C-c m" . mu4e)
+  :config
+  (setq mu4e-get-mail-command "mbsync -a"
+		mu4e-update-interval nil
+		mu4e-hide-index-messages t
+		mu4e-change-filenames-when-moving t
+		mu4e-compose-format-flowed t
+		message-send-mail-function 'message-send-mail-with-sendmail
+		sendmail-program (executable-find "msmtp")
+		;; The envelope sender comes from the msmtp account, so do not let
+		;; message add `-f' and fight it.
+		message-sendmail-f-is-evil t
+		message-sendmail-extra-arguments '("-a" "leon")
+		mu4e-context-policy 'pick-first
+		mu4e-compose-context-policy 'ask-if-none
+		mu4e-maildir-shortcuts
+		'(("/leon/Inbox" . ?i)
+		  ("/leon/Sent" . ?s)
+		  ("/leon/Archive" . ?a)
+		  ("/leon/Drafts" . ?d)
+		  ("/spam/Inbox" . ?j))
+		mu4e-contexts
+		(list (make-mu4e-context
+			   :name "leon"
+			   :match-func
+			   (lambda (msg)
+				 (when msg
+				   (string-prefix-p "/leon/" (mu4e-message-field msg :maildir))))
+			   :vars '((user-mail-address . "leon@lpdufour.ca")
+					   (user-full-name . "Leon")
+					   (mu4e-sent-folder . "/leon/Sent")
+					   (mu4e-drafts-folder . "/leon/Drafts")
+					   (mu4e-trash-folder . "/leon/Trash")
+					   (mu4e-refile-folder . "/leon/Archive")
+					   (message-sendmail-extra-arguments . ("-a" "leon"))))
+			  (make-mu4e-context
+			   :name "spam"
+			   :match-func
+			   (lambda (msg)
+				 (when msg
+				   (string-prefix-p "/spam/" (mu4e-message-field msg :maildir))))
+			   :vars '((user-mail-address . "spam@lpdufour.ca")
+					   (user-full-name . "Leon (disposable)")
+					   (mu4e-sent-folder . "/spam/Sent")
+					   (mu4e-drafts-folder . "/spam/Drafts")
+					   (mu4e-trash-folder . "/spam/Trash")
+					   (mu4e-refile-folder . "/spam/Junk")
+					   (message-sendmail-extra-arguments . ("-a" "spam")))))))
+
 (require 'auth-source)
 
   (defvar my-gptel--key-cache nil
@@ -1267,16 +1204,16 @@ becomes the first item; falls back to the top of the file."
     ;; Connect to the ECA server as soon as a workspace is opened.
     (eca-auto-connect t)
     ;; Keep the server log quiet until something misbehaves; bump to
-    ;; `debug' and reopen it with `C-c a l' when a request goes wrong.
+    ;; `debug' and reopen it with `C-c E l' when a request goes wrong.
     (eca-log-level 'info)
     :bind
     ;; `C-c e …' is the errors/flymake prefix here (`C-c e e' is
-    ;; `consult-flymake'), so ECA gets its own `C-c a' prefix instead of
-    ;; shadowing it.
-    (("C-c a c" . eca-chat)
-     ("C-c a s" . eca-workspace-start)
-     ("C-c a l" . eca-show-logs)
-     ("C-c a r" . eca-restart)
+    ;; `consult-flymake'), and `C-c a' is the org agenda alias, so ECA
+    ;; gets its own `C-c E' prefix.
+    (("C-c E c" . eca-chat)
+     ("C-c E s" . eca-workspace-start)
+     ("C-c E l" . eca-show-logs)
+     ("C-c E r" . eca-restart)
      :map eca-chat-mode-map
      ("C-c C-s" . eca-chat-send-prompt)
      ("C-c C-q" . eca-chat-quit))
@@ -1940,6 +1877,10 @@ result.  Call this after every edit and fix what it reports."
     "C-c g"   "gptel/llm"
     "C-c t"   "terminal"
     "C-c e"   "errors/flymake"
+    "C-c o"   "org"
+    "C-c a"   "agenda"
+    "C-c m"   "mail"
+    "C-c E"   "eca/ai editor"
     "C-c TAB" "workspaces"
     "M-'"     "surround"))
 

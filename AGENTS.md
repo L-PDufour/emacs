@@ -1,6 +1,8 @@
 # AGENTS.md
 
-Emacs configuration for **NixOS + the IGC branch + Sway (PGTK/Wayland)**.
+Emacs configuration for **NixOS + Sway (Wayland) on the `emacs-pwayl`
+build** — a native-Wayland/Skia port from the `wayland-31` branch, not
+PGTK and not IGC.
 
 ## Literate config — edit README.org, not the .el files
 
@@ -47,12 +49,26 @@ tramp, etc.) is kept out of the config root. Note this means a bare
 
 ## Environment quirks
 
-- **IGC branch**: only `igc-step-interval` exists as a knob. Always guard with
-  `boundp` (it's unbound on stock builds). `igc-step-multiplier`,
-  `igc-cons-threshold` do NOT exist. `focus-out-hook` is gone (removed in 28);
-  use `after-focus-change-function`.
-- **PGTK/Wayland**: GUI frames use the Wayland clipboard natively; the `xclip`
-  shim is enabled only on tty frames via `tty-setup-hook`.
+- **Window system is `pwayl`**, not PGTK and not X11:
+  `system-configuration-features` contains `PWAYL`, `(framep (selected-frame))`
+  is `pwayl`, and there is no GTK. The PGTK knobs that used to live in
+  `early-init.el` (`pgtk-wait-for-event-timeout`,
+  `pgtk-use-im-context-on-new-connection`) are unbound here and were dropped;
+  the only public knob is `pwayl-initialized`. Don't add `pgtk-*` or `x-*`
+  settings expecting an effect.
+- **pwayl sets `DISPLAY` to the Wayland socket name** (`wayland-0`, see
+  `x-open-connection` in `lisp/term/pwayl-win.el`). A `DISPLAY` test therefore
+  does not mean X11, and there are no X tools (`xclip`, `xsel`, `xdotool`)
+  installed. `xclip.el` prefers `wl-copy`, so it still works on tty frames.
+- **Not IGC**: the stock collector, so `gc-cons-*` is the live mechanism. The
+  `igc-step-interval` block is guarded by `boundp` and inert (`igc-step-multiplier`,
+  `igc-cons-threshold` do NOT exist, and neither does anything else IGC on this
+  build). `focus-out-hook` is gone (removed in 28); use
+  `after-focus-change-function`.
+- **Clipboard**: GUI frames use the Wayland clipboard natively (`gui-set-selection`
+  works with no external tool); the `xclip` shim is `:if (locate-library "xclip")`
+  and tty-only, via `tty-setup-hook`. Without the guard the hook fires on every
+  `emacsclient -t` frame and dies on a void `xclip-mode`.
 - `read-process-output-max` stays at 1 MiB — larger values defeat themselves
   against the Linux `fs.pipe-max-size` (1 MiB) cap; the `F_SETPIPE_SZ` fcntl
   fails silently and leaves the pipe at 64 kB.

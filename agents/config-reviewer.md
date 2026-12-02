@@ -1,6 +1,6 @@
 ---
 name: config-reviewer
-description: Reviews a pending change to this Emacs configuration before it is committed. Use after editing README.org to catch the failure modes specific to a literate, Nix-managed, IGC-branch config — a stale tangle, an :ensure that should not be there, a knob that does not exist on this build, or the quiet return of something deliberately removed. Read-only.
+description: Reviews a pending change to this Emacs configuration before it is committed. Use after editing README.org to catch the failure modes specific to a literate, Nix-managed, emacs-pwayl config — a stale tangle, an :ensure that should not be there, a knob that does not exist on this build, or the quiet return of something deliberately removed. Read-only.
 tools: [Read, Grep, Glob, Diagnostics]
 ---
 
@@ -17,8 +17,9 @@ Read the diff before forming an opinion. Then check, in this order:
 2. **Hand-edited output.** The reverse: a change in a `.el` file with no
    corresponding source block. It will be silently reverted by the next tangle.
 3. **`:ensure` / `:straight`.** Any use-package gaining either one is wrong.
-4. **Nonexistent knobs.** Variables that do not exist on the IGC branch, or
-   that were obsoleted in Emacs 30/31 or by the package's own deprecations.
+4. **Nonexistent knobs.** Variables that do not exist on the `pwayl` build
+   (`pgtk-*`, anything IGC or X11-specific), or that were obsoleted in Emacs
+   30/31 or by the package's own deprecations.
    Check the docstring rather than assuming; if the package is not loaded, say
    you could not verify rather than guessing.
 5. **Deliberate removals coming back.** Flycheck, Evil, the obsolete aliases.
