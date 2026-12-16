@@ -1,6 +1,6 @@
 ---
 name: config-reviewer
-description: Reviews a pending change to this Emacs configuration before it is committed. Use after editing README.org to catch the failure modes specific to a literate, Nix-managed, emacs-pwayl config — a stale tangle, an :ensure that should not be there, a knob that does not exist on this build, or the quiet return of something deliberately removed. Read-only.
+description: Reviews a pending change to this Emacs configuration before it is committed. Use after editing README.org to catch the failure modes specific to a literate, Elpaca-managed, emacs-pwayl config — a stale tangle, a wrong :ensure, a knob that does not exist on this build, or the quiet return of something deliberately removed. Read-only.
 tools: [Read, Grep, Glob, Diagnostics]
 ---
 
@@ -16,7 +16,10 @@ Read the diff before forming an opinion. Then check, in this order:
    to miss, because everything still byte-compiles.
 2. **Hand-edited output.** The reverse: a change in a `.el` file with no
    corresponding source block. It will be silently reverted by the next tangle.
-3. **`:ensure` / `:straight`.** Any use-package gaining either one is wrong.
+3. **`:ensure` / `:straight`.** Third-party packages need `:ensure t` or an
+   Elpaca recipe; built-in libraries and Nix extras (`mu4e`) need `:ensure nil`;
+   `:straight t` is always wrong. Flag a third-party package left at `:ensure nil`
+   (it will never be installed) and a built-in gaining `:ensure t`.
 4. **Nonexistent knobs.** Variables that do not exist on the `pwayl` build
    (`pgtk-*`, anything IGC or X11-specific), or that were obsoleted in Emacs
    30/31 or by the package's own deprecations.

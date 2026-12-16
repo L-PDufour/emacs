@@ -31,26 +31,30 @@ byte-compiles the result. Fix whatever it reports before saying you are done.
 A change is not finished when the prose reads well. It is finished when
 `check_config` comes back in sync and clean.
 
-Warnings about free variables from Nix-provided packages are expected noise —
-those packages are not on the load-path of the subprocess doing the compile.
+Warnings about free variables from packages not on the load-path of the
+subprocess doing the compile are expected noise — Elpaca installs under
+`var/elpaca/`, and the batch compile subprocess does not activate them.
 
 Indent new source blocks with **spaces, not tabs**. Org re-indents tab-indented
 blocks differently across versions, which rewrites the whole file and buries
 the real change in a whitespace diff.
 
-## Packages come from Nix, not package.el
+## Packages come from Elpaca, not Nix
 
-Every `use-package` uses `:ensure nil`. **Never** add `:ensure t` or
-`:straight t` — nothing here installs packages, and a package that is not in
-the home-manager profile simply is not on the load-path.
+Nix supplies only the Emacs binary and tree-sitter grammars. Third-party
+packages are installed and built by Elpaca under `var/elpaca/`.
 
-To add a package: guard it with `:if (locate-library "...")` so init still
-works before Nix catches up, and tell the user the home-manager change is
-theirs to make.
-
-`package-archives` and `package-enable-at-startup` are nil, but the
-`package-initialize` call in `init.el` is **load-bearing** — it activates the
-Nix-provided packages under `site-lisp/elpa/` and loads their autoloads.
+- Elpaca-managed `use-package` forms use `:ensure t` (or an explicit recipe,
+  e.g. `:ensure (:host github :repo "owner/repo")` when the package is not in
+  an archive). **Never** add `:straight t`.
+- Built-in Emacs libraries and Nix-supplied extras (`mu4e`) keep `:ensure nil`.
+- The Elpaca installer is in the *Init → Bootstrap* block, before any
+  `use-package` form; `elpaca-use-package-mode` must be active when they are
+  expanded.
+- `package-enable-at-startup` stays nil in `early-init.el`; `package-archives`
+  is left alone for Elpaca's archive metadata.
+- After a package change, run `emacs --batch` once (or start Emacs) so Elpaca
+  installs it, then verify startup has no missing-package errors.
 
 ## `user-emacs-directory` is not the config root
 
@@ -77,8 +81,8 @@ config repository use `my-gptel-config-root` or
   `focus-out-hook` was removed in Emacs 28; use `after-focus-change-function`.
 - **Clipboard**: GUI frames use the Wayland clipboard natively. The `xclip`
   shim is tty-only, via `tty-setup-hook`, and guarded by
-  `:if (locate-library "xclip")` so a missing package cannot leave the hook
-  calling a void `xclip-mode`.
+  `:if (locate-library "xclip")` so a failed or missing Elpaca install cannot
+  leave the hook calling a void `xclip-mode`.
 - `read-process-output-max` stays at 1 MiB. Larger values defeat themselves
   against the Linux `fs.pipe-max-size` cap — the `F_SETPIPE_SZ` fcntl fails
   silently and leaves the pipe at 64 kB.

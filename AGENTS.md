@@ -30,15 +30,20 @@ from the source blocks in `README.org` and both files carry the header
 - Do not hand-edit `init.el` / `early-init.el` directly — the next tangle
   overwrites your changes.
 
-## Packages come from Nix, not package.el
+## Packages come from Elpaca, not Nix
 
-- All packages are provided by **Nix/home-manager** on the load-path. Every
-  `use-package` uses `:ensure nil`. **Never** add `:ensure t` or `:straight t`.
-- `package-archives` and `package-enable-at-startup` are nil; the call to
-  `package-initialize` in `init.el` is **load-bearing** — it activates the
-  Nix-provided packages under `site-lisp/elpa/` and loads their autoloads.
-  Drop it and autoloaded symbols like `global-corfu-mode` go void.
-- `elpa/` and `var/*` are gitignored (runtime/cache state).
+- Nix supplies only the Emacs binary and tree-sitter grammars; third-party
+  packages are installed and built by **Elpaca** under `var/elpaca/`.
+- Elpaca-managed `use-package` forms use `:ensure t` (or an explicit recipe
+  like `:ensure (:host github :repo ...)`). Built-in Emacs libraries and
+  Nix-supplied extras (`mu4e`) keep `:ensure nil`. **Never** add `:straight t`.
+- The Elpaca installer lives in the *Init → Bootstrap* block; it runs before
+  any `use-package` form because `elpaca-use-package-mode` must be active
+  when those forms are expanded.
+- `package-enable-at-startup` stays nil in `early-init.el` (Elpaca activates
+  packages itself), and `package-archives` is left alone for archive metadata.
+- `elpa/` and `var/*` are gitignored (runtime/cache state); the Elpaca tree
+  lives under `var/elpaca/`.
 
 ## Runtime state lives under `var/`
 
@@ -72,8 +77,9 @@ tramp, etc.) is kept out of the config root. Note this means a bare
   `after-focus-change-function`.
 - **Clipboard**: GUI frames use the Wayland clipboard natively (`gui-set-selection`
   works with no external tool); the `xclip` shim is `:if (locate-library "xclip")`
-  and tty-only, via `tty-setup-hook`. Without the guard the hook fires on every
-  `emacsclient -t` frame and dies on a void `xclip-mode`.
+  and tty-only, via `tty-setup-hook`. Without the guard a failed or missing
+  Elpaca install leaves the hook firing on every `emacsclient -t` frame and
+  dying on a void `xclip-mode`.
 - `read-process-output-max` stays at 1 MiB — larger values defeat themselves
   against the Linux `fs.pipe-max-size` (1 MiB) cap; the `F_SETPIPE_SZ` fcntl
   fails silently and leaves the pipe at 64 kB.
@@ -100,9 +106,12 @@ without being asked for one.
 There is **no test/lint/build tooling** in this repo. Verify a change by:
 1. Tangling from `README.org`, and checking `git diff` on the `.el` files
    shows only the region you meant to touch.
-2. Byte-compiling the result (`emacs --batch -f batch-byte-compile init.el`)
-   to catch read errors and malformed `use-package` forms. Warnings about
-   free variables from Nix-provided packages are expected noise.
+2. Byte-compiling the result (`emacs -Q -l early-init.el --batch -f
+   batch-byte-compile init.el`) to catch read errors and malformed
+   `use-package` forms. Loading `early-init.el` first is required: it
+   bootstraps Elpaca and enables `elpaca-use-package-mode`, which advises
+   `use-package`'s `:ensure` handling at macro-expansion time. Warnings about
+   free variables from packages not on the batch load-path are expected noise.
 3. Launching Emacs and checking startup for errors / unexpected modeline output.
 
 Steps 1 and 2 are also available as one call — `my-gptel-check-config`,

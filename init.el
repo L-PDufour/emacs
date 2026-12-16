@@ -4,13 +4,6 @@
 ;; Based on Emacs-Kick by Rahul Martim Juliato, adapted for NixOS + Sway/emacs-pwayl.
 ;;; Code:
 
-(setq package-archives nil)
-(setq package-enable-at-startup nil)
-
-(require 'package)
-;; Activates Nix-provided packages and loads their autoloads.
-;; Required: package-enable-at-startup is nil, so nothing else does this.
-(package-initialize)
 (require 'use-package)
 (setq use-package-always-ensure nil)
 
@@ -175,7 +168,7 @@
    (dired-mode . hl-line-mode)))
 
 (use-package dired-subtree
-  :ensure nil
+  :ensure t
   :after dired
   :bind (:map dired-mode-map
 			  ("<tab>" . dired-subtree-toggle)
@@ -336,7 +329,7 @@
 (define-key my/org-map (kbd "x") #'org-archive-subtree)
 
 (use-package org-appear
-  :ensure nil
+  :ensure t
   :hook (org-mode . org-appear-mode))
 
 (use-package which-key
@@ -357,7 +350,7 @@
 			  ("C-c ^ p" . smerge-previous)))
 
 (use-package vertico
-  :ensure nil
+  :ensure t
   :hook (after-init . vertico-mode)
   :custom
   (vertico-count 10)
@@ -378,7 +371,7 @@
 				 cand))))
 
 (use-package orderless
-  :ensure nil
+  :ensure t
   :after vertico
   :custom
   (completion-styles '(orderless basic))
@@ -394,11 +387,11 @@
 			(eglot-capf (styles orderless))))))
 
 (use-package marginalia
-  :ensure nil
+  :ensure t
   :hook (after-init . marginalia-mode))
 
 (use-package consult
-  :ensure nil
+  :ensure t
   :defer t
   :custom
   (consult-narrow-key "<")
@@ -418,17 +411,17 @@
 		xref-show-definitions-function #'consult-xref))
 
 (use-package embark
-  :ensure nil
+  :ensure t
   :defer t
   :bind (("C-." . embark-act)
 		 ("M-." . embark-dwim)))
 
 (use-package embark-consult
-  :ensure nil
+  :ensure t
   :after (embark consult))
 
 (use-package corfu
-  :ensure nil
+  :ensure t
   :custom
   (corfu-auto nil)
   ;; (corfu-auto-delay 0.1)
@@ -451,7 +444,7 @@
 	(add-to-list 'savehist-additional-variables 'corfu-history)))
 
 (use-package cape
-  :ensure nil
+  :ensure t
   :init
   (add-hook 'emacs-lisp-mode-hook (lambda ()
 									(add-to-list 'completion-at-point-functions #'cape-elisp-block 'append)))
@@ -475,29 +468,29 @@
   (add-to-list 'completion-at-point-functions #'cape-file 'append))
 
 (use-package catppuccin-theme
-  :ensure nil
+  :ensure t
   :custom
   (catppuccin-flavor 'frappe)
   :config
   (load-theme 'catppuccin :no-confirm))
 
 (use-package nerd-icons
-  :ensure nil
+  :ensure t
   :defer t)
 
 (use-package nerd-icons-dired
-  :ensure nil
+  :ensure t
   :hook (dired-mode . nerd-icons-dired-mode))
 
 (use-package nerd-icons-completion
-  :ensure nil
+  :ensure t
   :after (:all nerd-icons marginalia)
   :config
   (nerd-icons-completion-mode)
   (add-hook 'marginalia-mode-hook #'nerd-icons-completion-marginalia-setup))
 
 (use-package nerd-icons-corfu
-  :ensure nil
+  :ensure t
   :after corfu
   :config
   (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
@@ -584,12 +577,12 @@
                  . ("tsc" "--lsp" "--stdio"))))
 
 (use-package consult-eglot
-  :ensure nil
+  :ensure t
   :after eglot
   :bind (:map eglot-mode-map
 			  ([remap xref-find-apropos] . consult-eglot-symbols)))
 (use-package consult-eglot-embark
-  :ensure nil
+  :ensure t
   :after (embark consult-eglot)
   :config (consult-eglot-embark-mode))
 
@@ -615,7 +608,7 @@
 	 (project-any-command "Other"))))
 
 (use-package tempel
-  :ensure nil
+  :ensure t
   :custom
   (tempel-path (expand-file-name "templates" user-emacs-directory))
   :bind (("M-+" . tempel-complete)
@@ -635,16 +628,16 @@
 (add-hook 'text-mode-hook 'tempel-setup-capf))
 
 (use-package tempel-collection
-  :ensure nil
+  :ensure t
   :after tempel)
 
 (use-package eglot-tempel
-  :ensure nil
+  :ensure t
   :after tempel
   :init (eglot-tempel-mode t))
 
 (use-package apheleia
-  :ensure nil
+  :ensure t
   :diminish
   :config
   (apheleia-global-mode 1)
@@ -667,7 +660,7 @@
   (setf (alist-get 'css-ts-mode apheleia-mode-alist) 'biome))
 
 (use-package indent-bars
-  :ensure nil
+  :ensure t
   :custom
   (indent-bars-treesit-support t)
   (indent-bars-no-descend-string t)
@@ -680,6 +673,7 @@
   (indent-bars-treesit-update-delay 0.1))
 
 (use-package dape
+  :ensure t
   :preface
   ;; By default dape shares the same keybinding prefix as `gud'
   ;; If you do not want to use any prefix, set it to nil.
@@ -723,11 +717,11 @@
   (window-sides-vertical t))
 
 (use-package nix-mode
-  :ensure nil
+  :ensure t
   :mode "\\.nix\\'")
 
 (use-package lua-mode
-  :ensure nil
+  :ensure t
   :mode "\\.lua\\'"
   :interpreter "lua")
 
@@ -737,7 +731,7 @@
   :mode "\\.templ\\'")
 
 (use-package go-eldoc
-  :ensure nil
+  :ensure t
   :hook (go-mode . go-eldoc-setup))
 
 (defun my-go-mode-setup ()
@@ -748,7 +742,7 @@
 (add-hook 'go-ts-mode-hook #'my-go-mode-setup)
 
 (use-package markdown-mode
-  :ensure nil
+  :ensure t
   :defer t
   :mode (("\\.md\\'" . markdown-mode)
          ("README\\.md\\'" . gfm-mode)))
@@ -760,19 +754,19 @@
   (comint-scroll-to-bottom-on-output nil))
 
 (use-package rainbow-delimiters
-  :ensure nil
+  :ensure t
   :hook (prog-mode . rainbow-delimiters-mode))
 
 (use-package dotenv-mode
-  :ensure nil
+  :ensure t
   :defer t)
 
 (use-package magit
-  :ensure nil
+  :ensure t
   :defer t)
 
 (use-package diff-hl
-  :ensure nil
+  :ensure t
   :hook
   ((after-init             . global-diff-hl-mode)
    (magit-post-refresh     . diff-hl-magit-post-refresh)
@@ -787,7 +781,7 @@
 (global-unset-key (kbd "C-z"))
 
 (use-package vundo
-  :ensure nil
+  :ensure t
   :bind ("C-x u" . vundo))
 
 (defun my-smarter-move-beginning-of-line (arg)
@@ -945,7 +939,7 @@
 (setq repeat-exit-timeout 3)
 
 (use-package expreg
-  :ensure nil
+  :ensure t
   :bind (("C-=" . expreg-expand)
          ("C--" . expreg-contract))
   :config
@@ -959,17 +953,17 @@
   (put 'expreg-contract 'repeat-map 'expreg-repeat-map))
 
 (use-package surround
-  :ensure nil
+  :ensure t
   :bind-keymap ("M-'" . surround-keymap))
 
 (use-package avy
-  :ensure nil
+  :ensure t
   :bind
   ("C-;" . avy-goto-char-2)
   ("C-c C-j" . avy-resume))
 
 (use-package pdf-tools
-  :ensure nil
+  :ensure t
   :mode ("\\.pdf\\'" . pdf-view-mode))
 
 ;; The Emacs daemon may be started without `__NIXOS_SET_ENVIRONMENT_DONE', in
@@ -980,7 +974,7 @@
 (setenv "__NIXOS_SET_ENVIRONMENT_DONE" "1")
 
 (use-package envrc
-  :ensure nil
+  :ensure t
   :diminish envrc-mode
   :hook (after-init . envrc-global-mode)
   :config
@@ -1005,7 +999,7 @@
         tramp-verbose 1))
 
 (use-package helpful
-  :ensure nil
+  :ensure t
   :bind
   ([remap describe-command]  . helpful-command)
   ([remap describe-function] . helpful-callable)
@@ -1014,16 +1008,16 @@
   ([remap describe-variable] . helpful-variable))
 
 (use-package editorconfig
-  :ensure nil
+  :ensure t
   :diminish
   :config (editorconfig-mode 1))
 
 (use-package diminish
-  :ensure nil
+  :ensure t
   :config (diminish 'line-number-mode))
 
 (use-package xclip
-  :ensure nil
+  :ensure t
   :if (locate-library "xclip")
   :defer t
   :init
@@ -1034,7 +1028,7 @@
   (add-hook 'tty-setup-hook #'my/enable-xclip-on-tty))
 
 (use-package popper
-  :ensure nil
+  :ensure t
   :bind (("M-o"   . popper-toggle)
          ("M-O"   . popper-cycle)
          ("C-M-o" . popper-toggle-type))
@@ -1067,7 +1061,7 @@
    (eshell-mode . (lambda () (setenv "TERM" "xterm-256color")))))
 
 (use-package eat
-  :ensure nil
+  :ensure t
   :custom
   (eat-term-name "xterm-256color")
   (eat-kill-buffer-on-exit t)
@@ -1076,7 +1070,7 @@
    (eshell-mode . eat-eshell-visual-command-mode)))
 
 (use-package ghostel
-  :ensure nil
+  :ensure t
   :bind (("C-x m" . ghostel)
          :map ghostel-semi-char-mode-map
          ("C-s" . consult-line)
@@ -1104,13 +1098,13 @@
   :hook (after-init . ghostel-compile-global-mode))
 
 (use-package elfeed
-  :ensure nil
+  :ensure t
   :defer t
   :custom
   (elfeed-db-directory (expand-file-name "elfeed" user-emacs-directory)))
 
 (use-package elfeed-org
-  :ensure nil
+  :ensure t
   :after elfeed
   :config (elfeed-org)
   :custom
@@ -1118,7 +1112,7 @@
    (list (expand-file-name "elfeed.org" user-emacs-directory))))
 
 (use-package elfeed-tube
-  :ensure nil
+  :ensure t
   :after elfeed
   :config (elfeed-tube-setup)
   :bind (:map elfeed-show-mode-map
@@ -1206,7 +1200,7 @@ currently advertises.")
   "The DeepSeek gptel backend.")
 
 (use-package gptel
-  :ensure nil
+  :ensure t
   :config
   (setq gptel-default-mode 'org-mode)
   (setq gptel-track-media t)
@@ -1576,8 +1570,7 @@ if it has one.  Reuses the buffer on subsequent calls."
 Name the moving parts, then walk through the flow.  No filler.")))
 
 (use-package gptel-preset-collection
-  :ensure nil
-  :if (locate-library "gptel-preset-collection")
+  :ensure (:host github :repo "karthink/gptel-preset-collection")
   :after gptel
   :demand t)
 
@@ -1634,10 +1627,12 @@ tangled `init.el' in a subprocess and return the compiler's output."
                 (t (format "%s: STALE — re-tangle before committing" f)))
                report)))
           (let ((fresh-init (expand-file-name "init.el" tmp))
+                (fresh-early (expand-file-name "early-init.el" tmp))
                 (emacs (expand-file-name invocation-name invocation-directory)))
             (when (file-exists-p fresh-init)
               (push (with-temp-buffer
-                      (call-process emacs nil t nil "--batch"
+                      (call-process emacs nil t nil "-Q"
+                                    "-l" fresh-early "--batch"
                                     "-f" "batch-byte-compile" fresh-init)
                       (concat "byte-compile:\n"
                               (if (= (buffer-size) 0)
@@ -1648,8 +1643,7 @@ tangled `init.el' in a subprocess and return the compiler's output."
     (string-join (nreverse report) "\n")))
 
 (use-package gptel-agent
-  :ensure nil
-  :if (locate-library "gptel-agent")
+  :ensure t
   :after gptel
   :demand t
   :config
@@ -1678,7 +1672,7 @@ result.  Call this after every edit and fix what it reports."
    :category "project"))
 
 (use-package eca
-  :ensure nil
+  :ensure t
   :custom
   ;; The server is chatty at `debug'; `info' keeps the stderr buffer
   ;; useful.  Bump it here and `C-c E r' to reproduce a bad request.
@@ -1698,8 +1692,7 @@ result.  Call this after every edit and fix what it reports."
   (add-to-list 'project-switch-commands '(eca "ECA chat") t))
 
 (use-package agent-shell
-  :ensure nil
-  :if (locate-library "agent-shell")
+  :ensure t
   :custom
   ;; Skip per-fenced-block syntax highlighting.  The renderer still
   ;; strips the fences and inserts the action label; it just does not
@@ -1707,7 +1700,7 @@ result.  Call this after every edit and fix what it reports."
   (agent-shell-highlight-blocks nil))
 
 (use-package tabspaces
-  :ensure nil
+  :ensure t
   :hook (after-init . tabspaces-mode)
   :custom
   (tabspaces-keymap-prefix "C-c TAB")
