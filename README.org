@@ -183,6 +183,12 @@ when byte-compiling =init.el=).  The installer clones Elpaca on first
 startup and queues package builds.
 
 #+begin_src emacs-lisp
+  ;; emacs-pwayl reports 31.1.50 (a dev build of the wayland-31 branch), which
+  ;; Elpaca's release table prefix-matches to 31.1 and warns about as a newer
+  ;; dev core.  Pre-bind the same date it would assign so `elpaca.el''s defvar
+  ;; keeps this value and does not emit the warning on every startup.
+  (defvar elpaca-core-date (list 20260824))
+
   (defvar elpaca-installer-version 0.12)
   (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
   (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
@@ -773,7 +779,7 @@ from.
 #+begin_src emacs-lisp
   (use-package vertico
     :ensure t
-    :hook (after-init . vertico-mode)
+    :hook (elpaca-after-init-hook . vertico-mode)
     :custom
     (vertico-count 10)
     (vertico-resize nil)
@@ -818,7 +824,7 @@ from.
 #+begin_src emacs-lisp
   (use-package marginalia
     :ensure t
-    :hook (after-init . marginalia-mode))
+    :hook (elpaca-after-init-hook . marginalia-mode))
 #+end_src
 
 ** Consult
@@ -1264,7 +1270,7 @@ gates on an older pin.
     ;; Save breakpoints on quit
     (kill-emacs . dape-breakpoint-save)
     ;; Load breakpoints on startup
-    (after-init . dape-breakpoint-load)
+    (elpaca-after-init-hook . dape-breakpoint-load)
 
     :custom
     ;; Info buffers to the right
@@ -1369,7 +1375,7 @@ gates on an older pin.
   (use-package diff-hl
     :ensure t
     :hook
-    ((after-init             . global-diff-hl-mode)
+    ((elpaca-after-init-hook . global-diff-hl-mode)
      (magit-post-refresh     . diff-hl-magit-post-refresh)
      (after-save             . diff-hl-update)
      (dired-mode             . diff-hl-dired-mode))
@@ -1707,7 +1713,7 @@ whole session.
   (use-package envrc
     :ensure t
     :diminish envrc-mode
-    :hook (after-init . envrc-global-mode)
+    :hook (elpaca-after-init-hook . envrc-global-mode)
     :config
     ;; envrc caches direnv output for the whole Emacs session, keyed only on
     ;; (env-dir . global-env), so edits to the flake/.envrc are not picked up
@@ -1877,12 +1883,12 @@ than eat/vterm for heavy TUI use (btop, yazi image previews, etc).
   (use-package ghostel-comint
     :ensure nil
     :after ghostel
-    :hook (after-init . ghostel-comint-global-mode))
+    :hook (elpaca-after-init-hook . ghostel-comint-global-mode))
 
   (use-package ghostel-compile
     :ensure nil
     :after ghostel
-    :hook (after-init . ghostel-compile-global-mode))
+    :hook (elpaca-after-init-hook . ghostel-compile-global-mode))
 #+end_src
 * Elfeed
 :PROPERTIES:
@@ -2901,7 +2907,7 @@ buffers.
 #+begin_src emacs-lisp
   (use-package tabspaces
     :ensure t
-    :hook (after-init . tabspaces-mode)
+    :hook (elpaca-after-init-hook . tabspaces-mode)
     :custom
     (tabspaces-keymap-prefix "C-c TAB")
     (tabspaces-use-filtered-buffers-as-default t)

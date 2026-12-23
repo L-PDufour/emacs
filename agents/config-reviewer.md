@@ -30,7 +30,9 @@ Read the diff before forming an opinion. Then check, in this order:
    it.
 6. **Load order.** A `:custom` that must be set before load, a `defvar` in
    `:config` that will never reassign an already-bound variable, a
-   `with-eval-after-load` that races the thing it configures.
+   `with-eval-after-load` that races the thing it configures, or an
+   Elpaca-managed package hooking `after-init-hook` instead of
+   `elpaca-after-init-hook` (the hook will never fire).
 
 Report only what you can point at — file, line, and the specific consequence.
 "Consider adding a docstring" is not a finding. If the diff is clean, say so in

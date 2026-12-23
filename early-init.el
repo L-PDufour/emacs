@@ -64,6 +64,12 @@
 
 (setq package-enable-at-startup nil)
 
+;; emacs-pwayl reports 31.1.50 (a dev build of the wayland-31 branch), which
+;; Elpaca's release table prefix-matches to 31.1 and warns about as a newer
+;; dev core.  Pre-bind the same date it would assign so `elpaca.el''s defvar
+;; keeps this value and does not emit the warning on every startup.
+(defvar elpaca-core-date (list 20260824))
+
 (defvar elpaca-installer-version 0.12)
 (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
 (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))

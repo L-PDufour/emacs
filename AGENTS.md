@@ -42,6 +42,10 @@ from the source blocks in `README.org` and both files carry the header
   when those forms are expanded.
 - `package-enable-at-startup` stays nil in `early-init.el` (Elpaca activates
   packages itself), and `package-archives` is left alone for archive metadata.
+- In Elpaca-managed packages, hook startup modes on `elpaca-after-init-hook`
+  (not `after-init-hook`): their `use-package` blocks run *inside*
+  `after-init-hook`, so an `after-init-hook` they add would never fire.
+  Built-in libraries (`which-key`) keep `after-init-hook`.
 - `elpa/` and `var/*` are gitignored (runtime/cache state); the Elpaca tree
   lives under `var/elpaca/`.
 

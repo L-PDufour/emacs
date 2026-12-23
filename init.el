@@ -351,7 +351,7 @@
 
 (use-package vertico
   :ensure t
-  :hook (after-init . vertico-mode)
+  :hook (elpaca-after-init-hook . vertico-mode)
   :custom
   (vertico-count 10)
   (vertico-resize nil)
@@ -388,7 +388,7 @@
 
 (use-package marginalia
   :ensure t
-  :hook (after-init . marginalia-mode))
+  :hook (elpaca-after-init-hook . marginalia-mode))
 
 (use-package consult
   :ensure t
@@ -683,7 +683,7 @@
   ;; Save breakpoints on quit
   (kill-emacs . dape-breakpoint-save)
   ;; Load breakpoints on startup
-  (after-init . dape-breakpoint-load)
+  (elpaca-after-init-hook . dape-breakpoint-load)
 
   :custom
   ;; Info buffers to the right
@@ -768,7 +768,7 @@
 (use-package diff-hl
   :ensure t
   :hook
-  ((after-init             . global-diff-hl-mode)
+  ((elpaca-after-init-hook . global-diff-hl-mode)
    (magit-post-refresh     . diff-hl-magit-post-refresh)
    (after-save             . diff-hl-update)
    (dired-mode             . diff-hl-dired-mode))
@@ -976,7 +976,7 @@
 (use-package envrc
   :ensure t
   :diminish envrc-mode
-  :hook (after-init . envrc-global-mode)
+  :hook (elpaca-after-init-hook . envrc-global-mode)
   :config
   ;; envrc caches direnv output for the whole Emacs session, keyed only on
   ;; (env-dir . global-env), so edits to the flake/.envrc are not picked up
@@ -1090,12 +1090,12 @@
 (use-package ghostel-comint
   :ensure nil
   :after ghostel
-  :hook (after-init . ghostel-comint-global-mode))
+  :hook (elpaca-after-init-hook . ghostel-comint-global-mode))
 
 (use-package ghostel-compile
   :ensure nil
   :after ghostel
-  :hook (after-init . ghostel-compile-global-mode))
+  :hook (elpaca-after-init-hook . ghostel-compile-global-mode))
 
 (use-package elfeed
   :ensure t
@@ -1701,7 +1701,7 @@ result.  Call this after every edit and fix what it reports."
 
 (use-package tabspaces
   :ensure t
-  :hook (after-init . tabspaces-mode)
+  :hook (elpaca-after-init-hook . tabspaces-mode)
   :custom
   (tabspaces-keymap-prefix "C-c TAB")
   (tabspaces-use-filtered-buffers-as-default t)

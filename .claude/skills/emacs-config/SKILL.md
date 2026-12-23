@@ -53,6 +53,11 @@ packages are installed and built by Elpaca under `var/elpaca/`.
   expanded.
 - `package-enable-at-startup` stays nil in `early-init.el`; `package-archives`
   is left alone for Elpaca's archive metadata.
+- For Elpaca-managed packages, startup `:hook`s must target
+  `elpaca-after-init-hook`, not `after-init-hook`: Elpaca runs the
+  `use-package` blocks inside `after-init-hook`, so an `after-init-hook` added
+  there never fires (leaves `vertico-mode` / `tabspaces-mode` off). Built-in
+  libraries such as `which-key` keep `after-init-hook`.
 - After a package change, run `emacs --batch` once (or start Emacs) so Elpaca
   installs it, then verify startup has no missing-package errors.
 
